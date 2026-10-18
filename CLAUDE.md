@@ -4,7 +4,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-New, empty project: only `README.md` and `.gitignore` exist so far. No language, framework, build, lint or test tooling has been chosen yet. Once the stack is set up, add its commands and architecture here.
+Math Solver: a browser maths app. Stage 1 (scientific calculator) is done; planned next: symbolic derivatives, integration, equation solving.
+
+## Stack and commands
+
+- Plain HTML/CSS/JavaScript, no build step. Only external deps: KaTeX 0.16.11 and Google Fonts (Space Grotesk, JetBrains Mono) from CDNs; the app falls back to plain text if KaTeX fails to load. Open `index.html` directly (file://), so scripts are classic `<script>` tags, not ES modules.
+- Tests: `node --test` (Node's built-in runner, files in `tests/`).
+
+## Architecture
+
+- `js/parser.js` — the math engine (`MathEngine` global in the browser, `module.exports` in Node). `tokenize` -> `parse` (recursive descent, produces an AST) -> `evaluate`. Never uses `eval`. Node shapes are documented at the top of the file; future calculus features should operate on this AST (e.g. a `differentiate(ast)` returning a new AST).
+- `js/app.js` — UI wiring only: keypad, live preview, history and angle mode (persisted in localStorage under `mathsolver.*`).
+- `css/style.css` — color tokens on `:root`, dark mode via `prefers-color-scheme`.
 
 ## Version control
 
