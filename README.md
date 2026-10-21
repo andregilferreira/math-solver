@@ -12,6 +12,9 @@ Open `index.html` in a browser (no install or build step).
   `sqrt √ cbrt abs exp ln log log(x, base) sin cos tan asin acos atan floor ceil round`,
   constants `pi π e tau`, and `ans` (last result).
 - Toggle **RAD/DEG** for trig. **Esc** clears. Click a history entry to reuse it.
+- The sliders button picks the font for text and for numbers.
+- The **Notepad** tab is a scratch pad: **Type** for text notes, **Draw** for freehand scribbles
+  (pen, eraser, undo). Notes are saved in the browser.
 
 ## Tests
 

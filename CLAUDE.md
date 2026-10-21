@@ -8,14 +8,14 @@ Math Solver: a browser maths app. Stage 1 (scientific calculator) is done; plann
 
 ## Stack and commands
 
-- Plain HTML/CSS/JavaScript, no build step. Only external deps: KaTeX 0.16.11 and Google Fonts (Space Grotesk, JetBrains Mono) from CDNs; the app falls back to plain text if KaTeX fails to load. Open `index.html` directly (file://), so scripts are classic `<script>` tags, not ES modules.
+- Plain HTML/CSS/JavaScript, no build step. Only external deps: KaTeX 0.16.11 and Google Fonts (the user-selectable text/number fonts) from CDNs; the app falls back to plain text if KaTeX fails to load. Open `index.html` directly (file://), so scripts are classic `<script>` tags, not ES modules.
 - Tests: `node --test` (Node's built-in runner, files in `tests/`).
 
 ## Architecture
 
 - `js/parser.js` — the math engine (`MathEngine` global in the browser, `module.exports` in Node). `tokenize` -> `parse` (recursive descent, produces an AST) -> `evaluate`. Never uses `eval`. Node shapes are documented at the top of the file; future calculus features should operate on this AST (e.g. a `differentiate(ast)` returning a new AST).
-- `js/app.js` — UI wiring only: keypad, live preview, history and angle mode (persisted in localStorage under `mathsolver.*`).
-- `css/style.css` — color tokens on `:root`, dark mode via `prefers-color-scheme`.
+- `js/app.js` — UI wiring only: keypad, live preview, angle mode, font settings, and the side panel (History / Notepad tabs; the notepad has a text mode and a canvas draw mode whose strokes are stored as point lists). All persisted in localStorage under `mathsolver.*`.
+- `css/style.css` — neutral greyscale design (the user dislikes purple/flashy styling: keep it simple and modern). Color tokens on `:root` (light default), dark via `prefers-color-scheme` or `data-theme`. Fonts are chosen via `data-font-text` / `data-font-num` on `<html>`, mapped to `--font-text` / `--font-num`; `--font-num` also overrides KaTeX's font.
 
 ## Version control
 

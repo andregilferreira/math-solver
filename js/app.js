@@ -12,18 +12,36 @@
   const pretty = $('pretty');
   const resultEl = $('result');
   const keypad = $('keypad');
-  const historyPanel = $('history');
+  const panel = $('panel');
+  const tabButtons = panel.querySelectorAll('[data-tab]');
   const historyList = $('history-list');
   const historyEmpty = $('history-empty');
   const historyCount = $('history-count');
   const historyBadge = $('history-badge');
   const scrim = $('scrim');
   const angleButtons = document.querySelectorAll('[data-angle]');
+  const settings = $('settings');
+  const settingsToggle = $('settings-toggle');
+  const fontTextSelect = $('font-text');
+  const fontNumSelect = $('font-num');
+  const notesText = $('notes-text');
+  const canvasWrap = $('canvas-wrap');
+  const canvas = $('notes-canvas');
+  const ctx = canvas.getContext('2d');
+  const drawTools = $('draw-tools');
+  const notesModeButtons = document.querySelectorAll('[data-notes-mode]');
+  const toolButtons = document.querySelectorAll('[data-tool]');
 
   const state = {
     angleMode: load('angleMode', 'rad'),
     ans: 0,
     history: load('history', []),
+    tab: load('panelTab', 'history'),
+    fontText: load('fontText', 'inter'),
+    fontNum: load('fontNum', 'inter'),
+    notesMode: load('notesMode', 'type'),
+    tool: 'pen',
+    strokes: load('notesStrokes', []),   // [{ tool: 'pen' | 'erase', pts: [[x, y], ...] }]
   };
 
   function load(key, fallback) {
@@ -121,11 +139,8 @@
       state.history.unshift({ expr, result: formatNumber(value), value });
       state.history = state.history.slice(0, 100);
       save('history', state.history);
-      renderHistory(true);
+      renderHistory();
       showResult(value, 'final');
-      // Restart the pop animation even if the class was already present.
-      void resultEl.offsetWidth;
-      resultEl.classList.add('pop');
     } catch (err) {
       resultEl.className = 'result error';
       resultEl.textContent = err.message;
@@ -166,10 +181,9 @@
 
   // ---------- History ----------
 
-  function renderHistory(animateFirst = false) {
-    const items = state.history.map((item, index) => {
+  function renderHistory() {
+    const items = state.history.map((item) => {
       const li = document.createElement('li');
-      if (animateFirst && index === 0) li.className = 'enter';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.title = 'Reuse this expression';
@@ -186,7 +200,7 @@
       btn.append(exprEl, resultEl);
       btn.addEventListener('click', () => {
         input.value = item.expr;
-        closeHistory();
+        closePanel();
         input.focus();
         update();
       });
@@ -202,15 +216,126 @@
     historyBadge.textContent = n > 99 ? '99+' : n;
   }
 
-  // Mobile: history is a bottom sheet.
-  function openHistory() {
-    historyPanel.classList.add('open');
+  // ---------- Side panel (tabs; a bottom sheet on mobile) ----------
+
+  function showTab(tab) {
+    state.tab = tab;
+    save('panelTab', tab);
+    tabButtons.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+    $('pane-history').hidden = tab !== 'history';
+    $('pane-notes').hidden = tab !== 'notes';
+  }
+
+  function openPanel(tab) {
+    showTab(tab);
+    panel.classList.add('open');
     scrim.hidden = false;
   }
 
-  function closeHistory() {
-    historyPanel.classList.remove('open');
+  function closePanel() {
+    panel.classList.remove('open');
     scrim.hidden = true;
+  }
+
+  // ---------- Notepad ----------
+
+  function renderNotesMode() {
+    const draw = state.notesMode === 'draw';
+    notesModeButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.notesMode === state.notesMode)));
+    notesText.hidden = draw;
+    canvasWrap.hidden = !draw;
+    drawTools.hidden = !draw;
+  }
+
+  function renderTool() {
+    toolButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === state.tool)));
+  }
+
+  // Strokes are stored as points (CSS pixels) and replayed, so the drawing
+  // survives resizes and re-inks itself in the current theme's colour.
+  function resizeCanvas() {
+    const { width, height } = canvasWrap.getBoundingClientRect();
+    if (!width || !height) return;   // hidden
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    redrawCanvas();
+  }
+
+  function applyStroke(stroke) {
+    const erase = stroke.tool === 'erase';
+    ctx.globalCompositeOperation = erase ? 'destination-out' : 'source-over';
+    ctx.lineWidth = erase ? 18 : 2.25;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = getComputedStyle(canvas).color;
+  }
+
+  function drawSegment(stroke, from, to) {
+    applyStroke(stroke);
+    ctx.beginPath();
+    ctx.moveTo(from[0], from[1]);
+    ctx.lineTo(to[0], to[1]);
+    ctx.stroke();
+  }
+
+  function redrawCanvas() {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+    for (const stroke of state.strokes) {
+      applyStroke(stroke);
+      ctx.beginPath();
+      ctx.moveTo(stroke.pts[0][0], stroke.pts[0][1]);
+      for (const [x, y] of stroke.pts) ctx.lineTo(x, y);
+      ctx.stroke();
+    }
+  }
+
+  function canvasPoint(e) {
+    const r = canvas.getBoundingClientRect();
+    return [Math.round((e.clientX - r.left) * 10) / 10, Math.round((e.clientY - r.top) * 10) / 10];
+  }
+
+  let currentStroke = null;
+
+  function startStroke(e) {
+    if (e.button !== 0) return;
+    canvas.setPointerCapture(e.pointerId);
+    const p = canvasPoint(e);
+    currentStroke = { tool: state.tool, pts: [p] };
+    state.strokes.push(currentStroke);
+    drawSegment(currentStroke, p, p);
+  }
+
+  function extendStroke(e) {
+    if (!currentStroke) return;
+    const p = canvasPoint(e);
+    const prev = currentStroke.pts[currentStroke.pts.length - 1];
+    currentStroke.pts.push(p);
+    drawSegment(currentStroke, prev, p);
+  }
+
+  function endStroke() {
+    if (!currentStroke) return;
+    currentStroke = null;
+    save('notesStrokes', state.strokes);
+  }
+
+  function clearNotes() {
+    const draw = state.notesMode === 'draw';
+    const empty = draw ? state.strokes.length === 0 : notesText.value === '';
+    if (empty || !confirm(draw ? 'Clear the drawing?' : 'Clear your notes?')) return;
+    if (draw) {
+      state.strokes = [];
+      save('notesStrokes', state.strokes);
+      redrawCanvas();
+    } else {
+      notesText.value = '';
+      save('notesText', '');
+    }
   }
 
   // ---------- Settings ----------
@@ -221,7 +346,21 @@
 
   function currentTheme() {
     return document.documentElement.dataset.theme ||
-      (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  }
+
+  // Fonts are applied via data attributes on <html>; the CSS maps them to families.
+  function applyFonts() {
+    for (const [select, key, fallback] of [[fontTextSelect, 'fontText', 'inter'], [fontNumSelect, 'fontNum', 'inter']]) {
+      if (![...select.options].some((o) => o.value === state[key])) state[key] = fallback;
+      select.value = state[key];
+      document.documentElement.dataset[key] = state[key];
+    }
+  }
+
+  function toggleSettings(open = settings.hidden) {
+    settings.hidden = !open;
+    settingsToggle.setAttribute('aria-expanded', String(open));
   }
 
   // ---------- Events ----------
@@ -253,6 +392,27 @@
     const next = currentTheme() === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     save('theme', next);
+    redrawCanvas();
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawCanvas);
+
+  settingsToggle.addEventListener('click', () => toggleSettings());
+  document.addEventListener('click', (e) => {
+    if (!settings.hidden && !e.target.closest('.settings-wrap')) toggleSettings(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !settings.hidden) { toggleSettings(false); settingsToggle.focus(); }
+  });
+
+  fontTextSelect.addEventListener('change', () => {
+    state.fontText = fontTextSelect.value;
+    save('fontText', state.fontText);
+    applyFonts();
+  });
+  fontNumSelect.addEventListener('change', () => {
+    state.fontNum = fontNumSelect.value;
+    save('fontNum', state.fontNum);
+    applyFonts();
   });
 
   $('clear-history').addEventListener('click', () => {
@@ -261,9 +421,36 @@
     renderHistory();
   });
 
-  $('history-toggle').addEventListener('click', openHistory);
-  $('history-close').addEventListener('click', closeHistory);
-  scrim.addEventListener('click', closeHistory);
+  tabButtons.forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  $('history-toggle').addEventListener('click', () => openPanel('history'));
+  $('notes-toggle').addEventListener('click', () => openPanel('notes'));
+  $('panel-close').addEventListener('click', closePanel);
+  scrim.addEventListener('click', closePanel);
+
+  notesText.addEventListener('input', () => save('notesText', notesText.value));
+  notesModeButtons.forEach((b) => b.addEventListener('click', () => {
+    state.notesMode = b.dataset.notesMode;
+    save('notesMode', state.notesMode);
+    renderNotesMode();
+  }));
+  toolButtons.forEach((b) => b.addEventListener('click', () => {
+    state.tool = b.dataset.tool;
+    renderTool();
+  }));
+  $('undo-stroke').addEventListener('click', () => {
+    if (!state.strokes.length) return;
+    state.strokes.pop();
+    save('notesStrokes', state.strokes);
+    redrawCanvas();
+  });
+  $('clear-notes').addEventListener('click', clearNotes);
+
+  canvas.addEventListener('pointerdown', startStroke);
+  canvas.addEventListener('pointermove', extendStroke);
+  canvas.addEventListener('pointerup', endStroke);
+  canvas.addEventListener('pointercancel', endStroke);
+  // Fires when the canvas is first shown and on every resize.
+  new ResizeObserver(resizeCanvas).observe(canvasWrap);
 
   // ---------- Init ----------
 
@@ -275,8 +462,13 @@
     document.documentElement.classList.add('no-katex');
   }
 
+  notesText.value = load('notesText', '');
+  applyFonts();
   renderAngleMode();
   renderHistory();
+  showTab(state.tab === 'notes' ? 'notes' : 'history');
+  renderNotesMode();
+  renderTool();
   update();
   input.focus();
 })();
