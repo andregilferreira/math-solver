@@ -19,7 +19,7 @@ Math Solver: a browser maths app. Stage 1 (scientific calculator) is done; plann
 
 ## Version control
 
-- Remote: private GitHub repo https://github.com/and43g8l/my-project (`origin`), default branch `main`.
+- Remote: private GitHub repo https://github.com/and43g8l/calculator (`origin`), default branch `main`.
 - The user wants every change versioned on GitHub: after completing a change, offer to commit and push (`git add . && git commit -m "..." && git push`).
 
 ## Environment quirks (Windows)
