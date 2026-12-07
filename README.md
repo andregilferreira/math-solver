@@ -1,7 +1,24 @@
 # Math Solver
 
-A browser-based maths app. Stage 1 is a scientific calculator; derivatives,
-integration and equation solving are planned next.
+**A scientific calculator built on a hand-written expression parser**, with no libraries and no build step. The parser turns input into an abstract syntax tree, which is the base for the next stage: symbolic derivatives, then integration and equation solving.
+
+![Math Solver](docs/screenshots/calculator.png)
+
+<!-- If hosted on GitHub Pages: **[Try it →](https://andregilferreira.github.io/math-solver/)** -->
+
+## Highlights
+- Live result preview, history, `ans`, RAD/DEG.
+- Implicit multiplication (`2π`, `3(4+1)`), factorials, logs with any base, and inverse trig.
+- A notepad tab for typed notes and freehand drawing, saved in the browser.
+- Tested with Node's built-in test runner.
+
+## Tech
+JavaScript · HTML/CSS · `node --test`
+
+## Roadmap
+1. Symbolic derivatives on the AST
+2. Integration
+3. Equation solving
 
 ## Use
 
