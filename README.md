@@ -4,7 +4,7 @@
 
 ![Math Solver](docs/screenshots/calculator.png)
 
-<!-- If hosted on GitHub Pages: **[Try it →](https://andregilferreira.github.io/math-solver/)** -->
+**[Try it live →](https://andregilferreira.github.io/math-solver/)**
 
 ## Highlights
 - Live result preview, history, `ans`, RAD/DEG.
@@ -19,6 +19,11 @@ JavaScript · HTML/CSS · `node --test`
 1. Symbolic derivatives on the AST
 2. Integration
 3. Equation solving
+
+## What I learned
+- **Writing a parser by hand** taught me how operator precedence becomes a tree, and why things like implicit multiplication (`2π`, `3(4+1)`) need their own grammar rules.
+- **The tree is the foundation.** Because every expression becomes an abstract syntax tree, the next steps (derivatives, simplification, solving) become rules applied to that tree rather than string tricks.
+
 
 ## Use
 
