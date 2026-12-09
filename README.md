@@ -1,5 +1,7 @@
 # Math Solver
 
+[![Tests](https://github.com/andregilferreira/math-solver/actions/workflows/tests.yml/badge.svg)](https://github.com/andregilferreira/math-solver/actions/workflows/tests.yml)
+
 **A scientific calculator built on a hand-written expression parser**, with no libraries and no build step. The parser turns input into an abstract syntax tree, which is the base for the next stage: symbolic derivatives, then integration and equation solving.
 
 ![Math Solver](docs/screenshots/calculator.png)
