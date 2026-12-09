@@ -4,7 +4,8 @@
 
 **A scientific calculator built on a hand-written expression parser**, with no libraries and no build step. The parser turns input into an abstract syntax tree, which is the base for the next stage: symbolic derivatives, then integration and equation solving.
 
-![Math Solver](docs/screenshots/calculator.png)
+![Math Solver: typing expressions with the live preview](docs/screenshots/live-preview.gif)
+*The result and the typeset formula update as you type; Enter saves to history.*
 
 **[Try it live →](https://andregilferreira.github.io/math-solver/)**
 
